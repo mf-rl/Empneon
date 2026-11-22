@@ -34,7 +34,14 @@ class OpenAICompatibleProvider:
 
     def stream(self, request: GenerationRequest) -> AsyncIterator[str]:
         """Yield text deltas from a streamed chat completion (opt-in; `generate` is unchanged)."""
-        body = {**chat_completion_body(self.model, request), "stream": True}
+        body = {
+            **chat_completion_body(
+                self.model,
+                request,
+                reasoning_effort="none" if self.local else None,
+            ),
+            "stream": True,
+        }
         return guarded_stream(
             "OpenAI-compatible",
             lambda: open_stream(
@@ -51,7 +58,14 @@ class OpenAICompatibleProvider:
 
     def _generate(self, request: GenerationRequest) -> GenerationResult:
         started = time.perf_counter()
-        data = self._request("/chat/completions", chat_completion_body(self.model, request))
+        data = self._request(
+            "/chat/completions",
+            chat_completion_body(
+                self.model,
+                request,
+                reasoning_effort="none" if self.local else None,
+            ),
+        )
         content = data["choices"][0]["message"]["content"]
         usage = data.get("usage", {})
         return GenerationResult(

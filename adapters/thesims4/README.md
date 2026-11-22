@@ -36,7 +36,9 @@ py -3.12 -m pip install -e ..\..\core -e .
 1. Start LM Studio's local server at `http://127.0.0.1:1234` or select another provider
    in `config/config.json`.
 2. Load a model when using LM Studio. Core discovers the loaded model and uses LM Studio's
-   native `/api/v1/chat` endpoint.
+   native `/api/v1/chat` endpoint. Structured chat-completion requests disable reasoning by
+   default. The large model route estimates 16,384 context tokens and dialogue prompt state is
+   bounded to avoid LM Studio context-size failures.
 3. Run the backend:
 
 ```powershell

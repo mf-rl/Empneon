@@ -160,6 +160,11 @@ Prefer `AI_SIM_API_KEY` over storing a secret in the tracked JSON file. `models.
 and `models.large` may override `provider`, `endpoint`, `model`, `temperature`, and
 `max_tokens` per task.
 
+Local LM Studio-compatible requests send `reasoning_effort: "none"` for chat completions.
+Native LM Studio chat requests use `reasoning: "off"`. Hosted OpenAI-compatible providers
+leave reasoning effort unset. The default `models.large.context_tokens` value is 16,384;
+increase it only when the loaded model is configured with a larger context window.
+
 For OpenRouter, set `provider` to `openrouter`, optionally replace its configured model,
 and set `AI_SIM_API_KEY`. Core uses `https://openrouter.ai/api/v1` through the
 OpenAI-compatible provider; the game adapter contains no OpenRouter-specific behavior.

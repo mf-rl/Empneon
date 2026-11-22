@@ -685,32 +685,50 @@ def _prompt_response_categories(payload):
     return available_response_categories(payload.get("available_response_categories"))
 
 
+def _bounded_text(value, max_chars):
+    text = str(value or "")
+    limit = max(1, int(max_chars))
+    if len(text) <= limit:
+        return text
+    return text[: max(0, limit - 3)] + "..."
+
+
+def _bounded_json(value, max_chars):
+    return _bounded_text(dumps(value or {}), max_chars)
+
+
 def _chat_prompt_speaker_fields(speaker_profile, game_state, goals, speaker_traits, household_name, context):
     return {
         "speaker_name": speaker_profile.get("name") or UNKNOWN_SIM_NAME,
-        "speaker_identity": dumps(context["speaker_identity"]),
+        "speaker_identity": _bounded_json(context["speaker_identity"], 2000),
         "speaker_traits": speaker_traits,
-        "personality": dumps(speaker_profile.get("personality") or {}),
-        "values": ", ".join(speaker_profile.get("values") or []) or "unknown",
-        "rules": ", ".join(speaker_profile.get("behavioral_rules") or []) or "none",
-        "knowledge": dumps(speaker_profile.get("knowledge") or {}),
-        "goals": ", ".join(str(goal) for goal in goals) or "none",
-        "needs": dumps(game_state["needs"]),
+        "personality": _bounded_json(speaker_profile.get("personality") or {}, 1000),
+        "values": _bounded_text(
+            ", ".join(speaker_profile.get("values") or []) or "unknown", 500
+        ),
+        "rules": _bounded_text(
+            ", ".join(speaker_profile.get("behavioral_rules") or []) or "none", 500
+        ),
+        "knowledge": _bounded_json(speaker_profile.get("knowledge") or {}, 1000),
+        "goals": _bounded_text(
+            ", ".join(str(goal) for goal in goals) or "none", 500
+        ),
+        "needs": _bounded_json(game_state["needs"], 800),
         "moodlets": ", ".join(str(item) for item in game_state["moodlets"]) or "none",
         "aspiration": game_state["aspiration"],
         "career": game_state["career"],
-        "skills": dumps(game_state["skills"]),
+        "skills": _bounded_json(game_state["skills"], 1000),
         "household": household_name or "unknown",
-        "speaker_state": dumps(context["speaker_state"]),
+        "speaker_state": _bounded_json(context["speaker_state"], 2500),
     }
 
 
 def _chat_prompt_listener_fields(listener_profile, listener_traits, context):
     return {
         "listener_name": listener_profile.get("name") or UNKNOWN_SIM_NAME,
-        "listener_identity": dumps(context["listener_identity"]),
+        "listener_identity": _bounded_json(context["listener_identity"], 2000),
         "listener_traits": listener_traits,
-        "listener_state": dumps(context["listener_state"]),
+        "listener_state": _bounded_json(context["listener_state"], 2500),
     }
 
 
@@ -718,12 +736,12 @@ def _chat_prompt_scene_fields(
     payload, context, relationship, emotions, recalled_history, nearby, conversation_marker, categories
 ):
     return {
-        "relationship": dumps(relationship),
-        "emotions": dumps(emotions),
+        "relationship": _bounded_json(relationship, 1500),
+        "emotions": _bounded_json(emotions, 800),
         "recent_conversation": conversation_marker,
-        "recalled_history": recalled_history,
+        "recalled_history": _bounded_text(recalled_history, 3000),
         "location": context["location"],
-        "nearby": nearby,
+        "nearby": _bounded_text(nearby, 1000),
         "incoming_category": payload.get("incoming_category") or "friendly",
         "available_response_categories": ", ".join(categories) or "none",
         "message": payload.get("message") or "",

@@ -18,7 +18,12 @@ _T = TypeVar("_T")
 _TRANSPORT_ERRORS = (MemoryError, OSError, ValueError, KeyError, IndexError, TypeError)
 
 
-def chat_completion_body(model: str, request: GenerationRequest) -> dict[str, object]:
+def chat_completion_body(
+    model: str,
+    request: GenerationRequest,
+    *,
+    reasoning_effort: str | None = None,
+) -> dict[str, object]:
     """Build an OpenAI-style chat-completions body, adding a JSON schema when requested."""
     body: dict[str, object] = {
         "model": model,
@@ -28,6 +33,8 @@ def chat_completion_body(model: str, request: GenerationRequest) -> dict[str, ob
         "max_tokens": request.max_tokens,
         "temperature": request.temperature,
     }
+    if reasoning_effort is not None:
+        body["reasoning_effort"] = reasoning_effort
     if request.schema is not None:
         body["response_format"] = {
             "type": "json_schema",

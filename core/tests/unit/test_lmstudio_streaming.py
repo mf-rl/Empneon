@@ -70,6 +70,7 @@ def test_streams_deltas_from_the_openai_compatible_endpoint() -> None:
     body = json.loads(request.data)
     assert body["stream"] is True
     assert body["model"] == "qwen"
+    assert body["reasoning_effort"] == "none"
     assert chunks == ["Hel", "lo"]
     assert response.closed
 

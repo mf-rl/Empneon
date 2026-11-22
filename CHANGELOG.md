@@ -14,6 +14,13 @@ API with migration notes.
   file. Back up the database plus its `-wal` and `-shm` files before upgrading.
 
 ### Changed
+- Sims 4 dialogue prompts now bound large serialized identity/state fields and the default large
+  model context estimate is 16,384 tokens, preventing Bionic context-size failures from oversized
+  adapter state.
+- Local LM Studio-compatible structured and streaming chat-completion requests now set
+  `reasoning_effort: "none"` so LM Studio Bionic models do not spend output budget on hidden
+  reasoning content. If Bionic still returns empty structured content after exhausting its output
+  budget, Empneon retries that request through LM Studio's native `/api/v1/chat` with reasoning off.
 - `EpisodicMemoryStore.delete` now also deletes the event's vector in the same transaction when the
   vector tables exist, so deleting an event no longer leaves an orphaned vector. It creates no table,
   honors `commit=False`, and a belief-backed event still raises before anything is removed. No

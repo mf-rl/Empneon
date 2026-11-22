@@ -129,8 +129,10 @@ non-empty text deltas as they arrive; `ModelCapabilities.streaming` advertises s
 `OpenAICompatibleProvider` implements it over server-sent events (`"stream": true`), and so does
 `LMStudioProvider`, through LM Studio's OpenAI-compatible `/v1/chat/completions` endpoint. Plain
 `LMStudioProvider.generate` still uses the native `/api/v1/chat` endpoint with `reasoning: off`;
-the streaming path does not send that option. Errors, including mid-stream ones, raise `ProviderError`; chunk content is
-never logged.
+its structured and streaming `/v1/chat/completions` requests send `reasoning_effort: "none"`.
+Local OpenAI-compatible providers also send `reasoning_effort: "none"` for chat completions; hosted
+OpenAI-compatible endpoints leave reasoning effort unset.
+Errors, including mid-stream ones, raise `ProviderError`; chunk content is never logged.
 
 `ResilientProvider.stream` wraps a streaming provider (otherwise it raises `TypeError`). Retries
 apply only before the first chunk, because retrying later would repeat or contradict text already

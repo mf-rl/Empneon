@@ -3158,6 +3158,43 @@ def test_current_session_keeps_duplicate_inputs_and_only_six_latest_turns() -> N
     assert "Reply 6" in prompt
 
 
+def test_dialogue_prompt_bounds_large_native_state() -> None:
+    payload = {
+        "speaker": {
+            "id": "karmine",
+            "identity": {"traits": ["Outgoing"]},
+            "native": {"large_field": "S" * 50000},
+            "needs": {"hunger": -40},
+        },
+        "listener": {
+            "id": "bernard",
+            "native": {"large_field": "L" * 50000},
+        },
+        "message": "Keep this final player message.",
+    }
+    context = ai_sims_server.build_context(
+        payload,
+        {"name": "Karmine", "native": {"large_profile": "P" * 50000}},
+        {"name": "Bernard", "native": {"large_profile": "Q" * 50000}},
+        {},
+        {},
+        [],
+    )
+    context.update(
+        conversation=[],
+        speaker_id="karmine",
+        listener_id="bernard",
+        max_context_tokens=4096,
+        max_completion_tokens=300,
+    )
+
+    prompt = ai_sims_server.build_chat_prompt(payload, context)
+
+    assert len(prompt) < 12000
+    assert "S" * 5000 not in prompt
+    assert "Keep this final player message." in prompt
+
+
 def test_both_actor_states_are_grounded_in_dialogue_prompt() -> None:
     payload = {
         "speaker": {

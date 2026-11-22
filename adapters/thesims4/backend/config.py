@@ -40,7 +40,7 @@ DEFAULT_CONFIG = {
         "large": {
             "temperature": 0.6,
             "max_tokens": 300,
-            "context_tokens": 4096,
+            "context_tokens": 16384,
             "latency_ms": 90000,
             "ram_mb": 128,
             "vram_mb": 0,

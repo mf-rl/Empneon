@@ -174,9 +174,10 @@ decisions and state deltas, validates them against the capabilities an adapter p
 Core includes:
 
 - **`LMStudioProvider`** — discovers a loaded local model and supports LM Studio's native and
-  OpenAI-compatible APIs.
+  OpenAI-compatible APIs. Local chat requests disable model reasoning by default.
 - **`OpenAICompatibleProvider`** — supports compatible services such as OpenRouter, Ollama,
-  llama.cpp servers, and other endpoints implementing the expected API shape.
+  llama.cpp servers, and other endpoints implementing the expected API shape. Local endpoints
+  disable reasoning with `reasoning_effort: "none"`; hosted endpoints leave it unset.
 - **`OpenAICompatibleEmbeddingProvider`** — opt-in embeddings through an `embedding` task
   (`EmbeddingProvider` protocol), usable with LM Studio, OpenRouter, Ollama, and similar endpoints.
 - **Custom providers** — implement the `LLMProvider` or `EmbeddingProvider` protocol.

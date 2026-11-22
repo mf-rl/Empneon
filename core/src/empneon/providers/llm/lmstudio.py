@@ -1,5 +1,6 @@
 """LM Studio native chat transport."""
 
+import json
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -54,7 +55,12 @@ class LMStudioProvider:
 
     def _open_stream(self, request: GenerationRequest) -> Any:
         # Runs in a worker thread: model discovery and the POST both block.
-        body = {**chat_completion_body(self._model_id(), request), "stream": True}
+        body = {
+            **chat_completion_body(
+                self._model_id(), request, reasoning_effort="none"
+            ),
+            "stream": True,
+        }
         return open_stream(
             self._url("/chat/completions", native=False), body=body, timeout=self.timeout_seconds
         )
@@ -62,14 +68,25 @@ class LMStudioProvider:
     def _generate(self, request: GenerationRequest) -> GenerationResult:
         if request.schema is not None:
             return self._generate_structured(request)
+        return self._generate_native(request)
+
+    def _generate_native(
+        self,
+        request: GenerationRequest,
+        model_id: str | None = None,
+        schema: dict[str, object] | None = None,
+    ) -> GenerationResult:
         prompt = "\n\n".join(
             f"{message.role.upper()}:\n{message.content}" for message in request.messages
         )
+        if schema is not None:
+            prompt += "\n\nReturn exactly one JSON object matching this JSON schema:\n"
+            prompt += json.dumps(schema, ensure_ascii=True)
         started = time.perf_counter()
         data = self._request(
             "/chat",
             {
-                "model": self._model_id(),
+                "model": model_id or self._model_id(),
                 "input": prompt,
                 "temperature": request.temperature,
                 "max_output_tokens": request.max_tokens,
@@ -98,9 +115,12 @@ class LMStudioProvider:
 
     def _generate_structured(self, request: GenerationRequest) -> GenerationResult:
         started = time.perf_counter()
+        model_id = self._model_id()
         data = self._request(
             "/chat/completions",
-            chat_completion_body(self._model_id(), request),
+            chat_completion_body(
+                model_id, request, reasoning_effort="none"
+            ),
             native=False,
         )
         choices = data.get("choices")
@@ -114,7 +134,7 @@ class LMStudioProvider:
             raise ValueError("LM Studio returned an invalid structured message")
         content = message.get("content")
         if not isinstance(content, str) or not content.strip():
-            raise ValueError("LM Studio returned empty structured content")
+            return self._generate_native(request, model_id, request.schema)
         usage = data.get("usage")
         usage = usage if isinstance(usage, dict) else {}
         return GenerationResult(

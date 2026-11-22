@@ -9,10 +9,14 @@
   "response_rejection_enabled": true,
   "active_agent_limit": 1,
   "agent_wake_timeout_seconds": 60,
-  "provider": "lmstudio",
+  "provider": "bioninc",
   "providers": {
     "lmstudio": {
       "endpoint": "http://127.0.0.1:1234/api/v1",
+      "model": "local-model"
+    },
+    "bioninc": {
+      "endpoint": "http://127.0.0.1:1235/v1",
       "model": "local-model"
     },
     "ollama": {
@@ -52,7 +56,7 @@
     "large": {
       "temperature": 0.6,
       "max_tokens": 300,
-      "context_tokens": 4096,
+      "context_tokens": 16384,
       "latency_ms": 90000,
       "ram_mb": 128,
       "vram_mb": 0

@@ -53,11 +53,67 @@ def test_generates_with_openai_compatible_chat_endpoint() -> None:
     assert result.completion_tokens == 1
 
 
+def test_local_openai_compatible_chat_disables_reasoning() -> None:
+    provider = OpenAICompatibleProvider(
+        "http://localhost:1235/v1", "local-model", local=True
+    )
+    result_data = {
+        "choices": [{"message": {"content": '{"ok":true}'}}],
+        "usage": {"prompt_tokens": 4, "completion_tokens": 1},
+    }
+    with patch("urllib.request.urlopen", return_value=Response(result_data)) as urlopen:
+        result = asyncio.run(
+            provider.generate(
+                GenerationRequest(
+                    (Message("user", "Hi"),),
+                    max_tokens=20,
+                    schema={"type": "object"},
+                )
+            )
+        )
+
+    body = json.loads(urlopen.call_args.args[0].data)
+    assert body["reasoning_effort"] == "none"
+    assert result.content == '{"ok":true}'
+
+
 def test_health_check_returns_false_when_endpoint_is_unavailable() -> None:
     provider = OpenAICompatibleProvider("http://localhost:1234/v1", "local-model")
 
     with patch("urllib.request.urlopen", side_effect=OSError):
         assert asyncio.run(provider.health_check()) is False
+
+
+def test_lmstudio_structured_content_falls_back_to_native_reasoning_off() -> None:
+    schema = {"type": "object", "properties": {"value": {"type": "string"}}, "required": ["value"]}
+    models = {"models": [{"key": "gemma", "loaded_instances": [{"id": "gemma-loaded"}]}]}
+    empty_completion = {"choices": [{"message": {"content": ""}}], "usage": {}}
+    native_chat = {
+        "output": [{"type": "message", "content": '{"value":"ok"}'}],
+        "usage": {"input_tokens": 30, "output_tokens": 4},
+    }
+    with patch(
+        "urllib.request.urlopen",
+        side_effect=[Response(models), Response(empty_completion), Response(native_chat)],
+    ) as urlopen:
+        provider = LMStudioProvider("http://localhost:1234/api/v1", "local-model")
+        result = asyncio.run(
+            provider.generate(
+                GenerationRequest(
+                    (Message("system", "act"), Message("user", "hello")),
+                    120,
+                    0.4,
+                    schema,
+                )
+            )
+        )
+
+    native_request = urlopen.call_args_list[-1].args[0]
+    assert native_request.full_url == "http://localhost:1234/api/v1/chat"
+    native_body = json.loads(native_request.data)
+    assert native_body["reasoning"] == "off"
+    assert "JSON" in native_body["input"]
+    assert result.content == '{"value":"ok"}'
 
 
 @pytest.mark.parametrize("failure", [OSError(), TimeoutError(), MemoryError()])
@@ -343,6 +399,7 @@ def test_lmstudio_provider_enforces_schema_through_chat_completions() -> None:
         ],
         "max_tokens": 120,
         "temperature": 0.4,
+        "reasoning_effort": "none",
         "response_format": {
             "type": "json_schema",
             "json_schema": {"name": "response", "schema": schema},
